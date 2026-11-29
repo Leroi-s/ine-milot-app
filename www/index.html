@@ -1027,6 +1027,18 @@
     .nav-title { display: none; }
   }
 
+  /* ===== POLITIQUE D'UTILISATION ===== */
+  .policy-wrap { max-width: 820px; margin: 0 auto; padding: 40px 1.25rem 20px; }
+  .policy-card { background: var(--white); border: 1px solid var(--gray-100); border-radius: 14px; padding: 28px 28px 8px; }
+  .policy-card h1 { font-family: var(--font-display); font-size: 28px; color: var(--green-dark); margin-bottom: 4px; }
+  .policy-card .policy-date { font-size: 12.5px; color: var(--gray-500); margin-bottom: 22px; }
+  .policy-card h2 { font-size: 16px; color: var(--green-dark); margin: 22px 0 8px; }
+  .policy-card p, .policy-card li { font-size: 14px; line-height: 1.7; color: var(--gray-700, #333); }
+  .policy-card ul { margin: 6px 0 6px 20px; }
+  .policy-check { display:flex; gap:8px; align-items:flex-start; font-size:13px; margin:14px 0; line-height:1.5; cursor:pointer; }
+  .policy-check input { margin-top:3px; flex-shrink:0; }
+  .policy-check a { color: var(--green-mid); font-weight:600; }
+
   /* ===== PROFESSEUR PORTAL ===== */
   .prof-portal-wrap { max-width: 1000px; margin: 0 auto; padding: 40px 2rem; }
   .prof-auth-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; max-width:820px; margin:0 auto; }
@@ -1750,7 +1762,6 @@ footer{ display:none !important; }
     <button onclick="showPage('direction')" data-page="direction">🏛️ Direction</button>
     <button onclick="showPage('resultats')" data-page="resultats">📊 Résultats</button>
     <button onclick="showPage('live')" data-page="live">🔴 En Direct</button>
-    <button onclick="showPage('prof')" data-page="prof" id="profNavBtn">👨‍🏫 Professeurs</button>
     <button class="btn-login" id="authBtn" onclick="showPage('login')">Connexion</button>
   </div>
 </nav>
@@ -1770,7 +1781,6 @@ footer{ display:none !important; }
     <button onclick="showPage('matieres')">Matières</button>
     <button onclick="showPage('direction')">Direction</button>
     <button onclick="showPage('inscription')">Inscription</button>
-    <button onclick="showPage('prof')">Professeurs</button>
     <button onclick="showPage('live')">En direct</button>
     <button onclick="closeMoreSheet();openContactChooser()">Nous contacter</button>
   </div>
@@ -2118,6 +2128,7 @@ footer{ display:none !important; }
         </div>
       </div>
 
+      <label class="policy-check"><input type="checkbox" id="iPolicy"> <span>J'ai lu et j'accepte la <a href="#" onclick="showPage('politique');return false;">politique d'utilisation</a> de l'application.</span></label>
       <button class="form-submit" onclick="soumettreinscription()">📨 Envoyer la demande d'inscription</button>
       <div class="form-footer">Vous avez déjà un compte élève ? <a onclick="showPage('login')">Se connecter</a></div>
     </div>
@@ -2215,6 +2226,7 @@ footer{ display:none !important; }
         <div class="form-group"><label>Mot de passe * <span style="font-size:11px;color:var(--gray-300)">(min. 6 caractères)</span></label><input type="password" id="rPassword" placeholder="••••••••"></div>
         <div class="form-group"><label>Confirmer le mot de passe *</label><input type="password" id="rPasswordConf" placeholder="••••••••"></div>
 
+        <label class="policy-check"><input type="checkbox" id="rPolicy"> <span>J'ai lu et j'accepte la <a href="#" onclick="showPage('politique');return false;">politique d'utilisation</a> de l'application.</span></label>
         <button class="form-submit" onclick="startRegister()">📧 Envoyer le code de vérification</button>
         <div class="form-footer">Déjà inscrit ? <a onclick="showPage('login')">Se connecter</a></div>
       </div>
@@ -2832,29 +2844,83 @@ footer{ display:none !important; }
   </div>
 </div>
 
+<!-- ===== PAGE: POLITIQUE D'UTILISATION ===== -->
+<div class="page" id="page-politique">
+  <div class="policy-wrap">
+    <div class="policy-card">
+      <h1>📜 Politique d'utilisation</h1>
+      <div class="policy-date">Institution Évangélique Nouvelle Espérance de Milot (INE) — Dernière mise à jour : 28 novembre 2026</div>
+
+      <h2>1. Objet</h2>
+      <p>Cette application est le service en ligne de l'INE. Elle permet aux élèves et à leurs parents de s'inscrire, de consulter les cours, les actualités, les résultats et les bulletins publiés, et de suivre les cours en direct. En l'utilisant, vous acceptez la présente politique.</p>
+
+      <h2>2. Comptes et accès</h2>
+      <ul>
+        <li>Le compte élève est créé avec le matricule remis par l'école lors de l'inscription. Il est strictement personnel.</li>
+        <li>Vous êtes responsable de la confidentialité de votre mot de passe. Ne le partagez avec personne.</li>
+        <li>Les comptes du personnel enseignant et de l'administration sont gérés exclusivement par l'administration de l'école. Il n'est pas possible de les créer depuis l'application publique.</li>
+        <li>Toute tentative d'accéder à un compte, à un espace ou à des données auxquels vous n'avez pas droit est interdite.</li>
+      </ul>
+
+      <h2>3. Utilisation acceptable</h2>
+      <p>L'utilisateur s'engage à :</p>
+      <ul>
+        <li>fournir des informations exactes lors de l'inscription et de la création de compte ;</li>
+        <li>utiliser l'application uniquement à des fins scolaires ;</li>
+        <li>respecter les enseignants, le personnel et les autres élèves, dans le respect des valeurs de l'institution ;</li>
+        <li>ne pas publier ni transmettre de contenu injurieux, haineux, violent, obscène ou illégal ;</li>
+        <li>ne pas perturber le fonctionnement de l'application (piratage, surcharge, collecte automatisée de données, usurpation d'identité) ;</li>
+        <li>ne pas modifier, falsifier ou diffuser de faux reçus de paiement, bulletins ou documents.</li>
+      </ul>
+
+      <h2>4. Données personnelles et confidentialité</h2>
+      <p>Pour gérer l'inscription et le suivi scolaire, l'école collecte notamment : nom, prénom, date de naissance, classe, matricule, coordonnées (téléphone, email), informations sur les parents ou tuteurs, reçus de paiement, notes et bulletins.</p>
+      <ul>
+        <li>Ces données servent uniquement à l'administration scolaire et au suivi pédagogique des élèves.</li>
+        <li>Elles ne sont ni vendues ni cédées à des tiers à des fins commerciales.</li>
+        <li>Seuls l'administration et les enseignants autorisés accèdent aux dossiers et aux notes. Un élève ou un parent ne voit que les bulletins publiés qui le concernent.</li>
+        <li>L'application utilise des services d'hébergement et d'authentification sécurisés pour conserver ces informations.</li>
+        <li>Vous pouvez demander à l'administration de corriger ou de mettre à jour vos informations.</li>
+      </ul>
+
+      <h2>5. Paiements</h2>
+      <p>Les paiements de frais scolaires s'effectuent selon les méthodes indiquées dans le formulaire d'inscription. Le reçu envoyé doit être authentique. L'inscription n'est confirmée qu'après validation par l'administration.</p>
+
+      <h2>6. Contenus pédagogiques</h2>
+      <p>Les cours, ressources, vidéos et documents sont destinés aux élèves de l'INE. Il est interdit de les copier, de les revendre ou de les diffuser publiquement sans l'autorisation de l'école. Les cours en direct ne doivent pas être enregistrés ni partagés sans accord.</p>
+
+      <h2>7. Élèves mineurs</h2>
+      <p>Les parents ou tuteurs sont invités à accompagner leur enfant dans l'usage de l'application et à veiller au respect de cette politique.</p>
+
+      <h2>8. Disponibilité et responsabilité</h2>
+      <p>L'école s'efforce de maintenir le service accessible, mais ne garantit pas une disponibilité continue (maintenance, panne de connexion, coupure d'électricité ou d'internet). Les informations affichées sont à titre indicatif ; en cas de doute, les documents officiels remis par l'école font foi.</p>
+
+      <h2>9. Sanctions</h2>
+      <p>Tout manquement à cette politique peut entraîner la suspension ou la suppression du compte, sans préjudice des mesures disciplinaires prévues par le règlement de l'école.</p>
+
+      <h2>10. Modification de la politique</h2>
+      <p>L'INE peut modifier cette politique à tout moment. La version en vigueur est celle publiée dans l'application, avec sa date de mise à jour.</p>
+
+      <h2>11. Contact</h2>
+      <p>Pour toute question : 📞 +509 41836617 &bull; ✉️ institutionevnouvelleesperance@gmail.com</p>
+
+      <div style="margin:24px 0 20px;"><button class="btn-primary" onclick="showPage('home')">← Retour à l'accueil</button></div>
+    </div>
+  </div>
+</div>
+
 <!-- ===== PAGE: PROFESSEUR ===== -->
 <div class="page" id="page-prof">
   <div class="prof-portal-wrap">
 
     <!-- Auth section -->
     <div id="profAuthSection">
-      <!-- Onglets Connexion / Création -->
-      <div id="profAuthTabs" style="display:flex;gap:0;max-width:800px;margin:0 auto 0;border-bottom:2px solid var(--gray-100);">
-        <button id="profTabLogin" onclick="switchProfAuthTab('login')"
-          style="flex:1;padding:14px 20px;border:none;background:none;font-family:var(--font-body);font-size:14px;font-weight:600;cursor:pointer;color:var(--green-dark);border-bottom:3px solid var(--green-mid);margin-bottom:-2px;transition:all 0.2s;">
-          👨‍🏫 Connexion
-        </button>
-        <button id="profTabRegister" onclick="switchProfAuthTab('register')"
-          style="flex:1;padding:14px 20px;border:none;background:none;font-family:var(--font-body);font-size:14px;font-weight:500;cursor:pointer;color:var(--gray-500);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all 0.2s;">
-          ✏️ Créer un compte
-        </button>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:800px;margin:0 auto;" class="prof-auth-grid">
+      <div style="display:grid;grid-template-columns:1fr;gap:24px;max-width:440px;margin:0 auto;" class="prof-auth-grid">
 
         <!-- Login -->
         <div class="form-card" id="profLoginCard">
           <div class="form-title" style="font-size:20px;">👨‍🏫 Connexion Professeur</div>
-          <div class="form-sub">Accédez à votre espace pour saisir les notes des élèves.</div>
+          <div class="form-sub">Espace réservé au personnel enseignant déjà enregistré par l'administration.</div>
           <div class="alert alert-error" id="profLoginErr" style="display:none;">Email ou mot de passe incorrect.</div>
           <div class="form-group"><label>Email</label><input type="email" id="plEmail" placeholder="prof@ine-milot.ht"></div>
           <div class="form-group"><label>Mot de passe</label><input type="password" id="plPwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')profLogin()"></div>
@@ -2862,87 +2928,6 @@ footer{ display:none !important; }
           <div style="text-align:center;margin-top:12px;"><a href="#" onclick="profForgotPassword();return false;" style="font-size:13px;color:var(--green-mid);">Mot de passe oublié ?</a></div>
         </div>
 
-        <!-- Register -->
-        <div class="form-card" id="profRegisterCard">
-          <div class="form-title" style="font-size:20px;">✏️ Créer un compte</div>
-          <div class="form-sub">Votre compte sera validé par l'administration avant activation.</div>
-          <div class="alert alert-error" id="profRegErr" style="display:none;"></div>
-          <div class="alert alert-success" id="profRegOk" style="display:none;">✓ Compte créé ! En attente de validation admin.</div>
-          <div class="form-row">
-            <div class="form-group"><label>Prénom *</label><input type="text" id="prPrenom" placeholder="Marie"></div>
-            <div class="form-group"><label>Nom *</label><input type="text" id="prNom" placeholder="PIERRE"></div>
-          </div>
-          <div class="form-group"><label>Email *</label><input type="email" id="prEmail" placeholder="prof@email.com"></div>
-          <div class="form-group">
-            <label>Matières enseignées * <span style="font-size:11px;color:var(--gray-300)">(Ctrl = plusieurs)</span></label>
-            <select id="prMatiere" multiple style="height:160px;padding:6px;">
-              <optgroup label="📐 Mathématiques">
-                <option value="Mathématiques — Arithmétique">Arithmétique</option>
-                <option value="Mathématiques — Algèbre">Algèbre</option>
-                <option value="Mathématiques — Géométrie">Géométrie</option>
-                <option value="Mathématiques — Statistiques">Statistiques</option>
-                <option value="Mathématiques — Général">Mathématiques (Général)</option>
-                <option value="Mathématiques — Analyse">Analyse</option>
-                <option value="Mathématiques — Trigo">Trigo</option>
-                <option value="Mathématiques — Suite Numérique">Suite Numérique</option>
-                <option value="Mathématiques — Analyse Combinatoire">Analyse Combinatoire</option>
-                <option value="Mathématiques — Géométrie">Géométrie</option>
-              </optgroup>
-              <optgroup label="📖 Français">
-                <option value="Français — Grammaire">Grammaire</option>
-                <option value="Français — Lecture / Compréhension">Lecture / Compréhension</option>
-                <option value="Français — Expression écrite">Expression écrite</option>
-                <option value="Français — Littérature">Littérature</option>
-                <option value="Français — Général">Français (Général)</option>
-              </optgroup>
-              <optgroup label="⚗️ Physique">
-                <option value="Physique — Mécanique">Mécanique</option>
-                <option value="Physique — Électricité">Électricité</option>
-                <option value="Physique — Optique">Optique</option>
-                <option value="Physique — Thermodynamique">Thermodynamique</option>
-                <option value="Physique — Général">Physique (Général)</option>
-              </optgroup>
-              <optgroup label="🌍 Sciences Sociales">
-                <option value="Sciences Sociales — Histoire">Histoire</option>
-                <option value="Sciences Sociales — Géographie">Géographie</option>
-                <option value="Sciences Sociales — Éducation Civique">Éducation Civique</option>
-                <option value="Sciences Sociales — Économie">Économie</option>
-                <option value="Histoire-Géo">Histoire-Géo (Général)</option>
-              </optgroup>
-              <optgroup label="🔬 Sciences">
-                <option value="Sciences — Biologie">Biologie</option>
-                <option value="Sciences — Chimie">Chimie</option>
-                <option value="Sciences — Géologie">Géologie</option>
-                <option value="Sciences — Sciences Naturelles">Sciences Naturelles</option>
-                <option value="Sciences — Général">Sciences (Général)</option>
-              </optgroup>
-              <optgroup label="🌐 Langues">
-                <option value="Anglais">Anglais</option>
-                <option value="Espagnol">Espagnole</option>
-                <option value="Créole">Créole</option>
-              </optgroup>
-              <optgroup label="📚 Autres matières">
-                <option value="Philosophie">Philosophie</option>
-                <option value="Informatique">Informatique</option>
-                <option value="EEA">EEA</option>
-                <option value="EPS">EPS</option>
-                <option value="ART">ART</option>
-                <option value="Musique">Musique</option>
-                <option value="Bible">Bible</option>
-                <option value="ETAP">ETAP</option>
-              </optgroup>
-            </select>
-            <div style="font-size:11px;color:var(--gray-300);margin-top:4px;">Maintenez Ctrl (Windows) ou ⌘ Cmd (Mac) pour sélectionner plusieurs matières</div>
-          </div>
-          <div class="form-group">
-            <label>Niveaux enseignés</label>
-            <select id="prNiveau" multiple style="height:72px;padding:6px;">
-              <option>Fondamental (1-3)</option><option>Fondamental (4-6)</option><option>Fondamental (7-9)</option><option>Secondaire</option>
-            </select>
-          </div>
-          <div class="form-group"><label>Mot de passe * <span style="font-size:11px;color:var(--gray-300)">(min. 6 car.)</span></label><input type="password" id="prPwd" placeholder="••••••••"></div>
-          <button class="form-submit" onclick="profRegister()">Créer mon compte professeur</button>
-        </div>
       </div>
     </div>
 
@@ -3741,6 +3726,7 @@ footer{ display:none !important; }
 <footer>
   <strong>Institution Évangélique Nouvelle Espérance de Milot</strong> &bull; Milot, Nord, Haïti<br>
   <span style="font-size: 12px; margin-top: 6px; display: block;">📞 Contact: +509 41836617 &bull; <a href="#" onclick="openContactChooser();return false;" style="color:var(--gold-light);font-weight:600;">💬 Nous contacter</a> (WhatsApp ou email : institutionevnouvelleesperance@gmail.com)</span>
+  <span style="font-size: 12px; margin-top: 8px; display: block;"><a href="#" onclick="showPage('politique');return false;" style="color:var(--gold-light);font-weight:600;">📜 Politique d'utilisation</a> &bull; <a href="#" onclick="showPage('prof');return false;" style="color:rgba(255,255,255,0.55);">Accès personnel</a></span>
   <span style="font-size: 11px; margin-top: 8px; display: block; opacity: 0.5;">&copy; 2026 INE — Tous droits réservés</span>
 </footer>
 
@@ -5132,6 +5118,11 @@ async function _soumettreinscriptionCore() {
     alert('⚠️ ' + (params.inscMsg || 'Les inscriptions sont actuellement fermées.'));
     return;
   }
+  const polI = document.getElementById('iPolicy');
+  if (polI && !polI.checked) {
+    setInscErr("Vous devez accepter la politique d'utilisation pour envoyer la demande d'inscription.");
+    return;
+  }
   const prenom = document.getElementById('iPrenom').value.trim();
   const nom = document.getElementById('iNom').value.trim();
   const dob = document.getElementById('iDOB').value;
@@ -5224,6 +5215,10 @@ async function startRegister() {
   errEl.style.display = 'none';
 
   // Validations
+  const polR = document.getElementById('rPolicy');
+  if (polR && !polR.checked) {
+    errEl.textContent = "Vous devez accepter la politique d'utilisation pour créer un compte."; errEl.style.display='block'; return;
+  }
   if (!matricule || !prenom || !nom || !email || !pwd) {
     errEl.textContent = 'Veuillez remplir tous les champs obligatoires.'; errEl.style.display='block'; return;
   }
@@ -6740,73 +6735,8 @@ function profAuthErrorMessage(e) {
   }
 }
 
-async function profRegister() {
-  const prenom = document.getElementById('prPrenom').value.trim();
-  const nom = document.getElementById('prNom').value.trim();
-  const email = document.getElementById('prEmail').value.trim();
-  const pwd = document.getElementById('prPwd').value;
-  const matieresSel = Array.from(document.getElementById('prMatiere').selectedOptions).map(o=>o.value);
-  const niveauxSel = Array.from(document.getElementById('prNiveau').selectedOptions).map(o=>o.value);
-  const errEl = document.getElementById('profRegErr');
-  const okEl = document.getElementById('profRegOk');
-  errEl.style.display='none'; okEl.style.display='none';
-  if (!prenom||!nom||!email||pwd.length<6) { errEl.textContent='Veuillez remplir tous les champs (mot de passe min. 6 car.).'; errEl.style.display='block'; return; }
-  if (!matieresSel.length) { errEl.textContent='Sélectionnez au moins une matière.'; errEl.style.display='block'; return; }
-
-  const btn = document.querySelector('button[onclick="profRegister()"]');
-  const btnLabel = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = 'Envoi en cours…'; }
-
-  const emailKey = email.toLowerCase();
-  let cred = null;
-  try {
-    // 1) Compte sécurisé Firebase Authentication (le mot de passe n'est JAMAIS stocké dans la base)
-    try {
-      cred = await window._createUserWithEmailAndPassword(window._auth, email, pwd);
-    } catch (e0) {
-      // Compte Auth déjà présent mais profil supprimé par l'admin : on le réutilise si le mot de passe correspond
-      if (e0.code === 'auth/email-already-in-use') {
-        try { if (window._syncFromFirebase) await window._syncFromFirebase('professeurs'); } catch(_) {}
-        const existe = getDB('professeurs').some(p => (p.email||'').trim().toLowerCase() === emailKey);
-        if (existe) throw e0;
-        cred = await window._signInWithEmailAndPassword(window._auth, email, pwd);
-      } else { throw e0; }
-    }
-    // 2) Profil (sans mot de passe) ajouté à la liste, en attente de validation
-    const nouveau = { id:Date.now(), uid:cred.user.uid, prenom, nom, email, matieres:matieresSel, niveaux:niveauxSel, statut:'pending', createdAt:new Date().toLocaleDateString('fr-HT') };
-    await updateProfsSafely(list => {
-      if (list.some(p => (p.email||'').trim().toLowerCase() === emailKey)) {
-        const err = new Error('EMAIL_EXISTS'); err.code = 'auth/email-already-in-use'; throw err;
-      }
-      return [...list, nouveau];
-    });
-  } catch (e) {
-    console.error('Inscription professeur échouée :', e);
-    // Ne pas laisser un compte Auth orphelin si l'enregistrement du profil a échoué
-    if (cred && cred.user) { try { await cred.user.delete(); } catch(_) {} }
-    errEl.textContent = profAuthErrorMessage(e);
-    errEl.style.display = 'block';
-    if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
-    return;
-  }
-  await profSignOutSafe();
-  if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
-
-  okEl.style.display='block';
-  ['prPrenom','prNom','prEmail','prPwd'].forEach(id=>document.getElementById(id).value='');
-  setTimeout(() => {
-    switchProfAuthTab('login');
-    const loginCard = document.getElementById('profLoginCard');
-    if (loginCard && !document.getElementById('profRegSuccessMsg')) {
-      const successBanner = document.createElement('div');
-      successBanner.id = 'profRegSuccessMsg';
-      successBanner.style.cssText = 'background:var(--green-pale);border:1px solid rgba(45,158,116,0.4);color:var(--green-dark);padding:12px 16px;border-radius:8px;font-size:13.5px;margin-bottom:16px;';
-      successBanner.innerHTML = '✅ <strong>Demande envoyée à l&#39;administration !</strong> Vous pourrez vous connecter avec vos identifiants ; votre compte sera actif après validation.';
-      loginCard.insertBefore(successBanner, loginCard.firstChild);
-      setTimeout(() => { if (successBanner.parentNode) successBanner.remove(); }, 8000);
-    }
-  }, 2000);
-}
+// L'inscription en ligne des enseignants est désactivée : les comptes sont gérés par l'administration.
+async function profRegister() { return false; }
 
 async function profLogin() {
   const email = document.getElementById('plEmail').value.trim();
