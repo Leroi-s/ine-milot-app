@@ -15,7 +15,6 @@
 <!-- 2. Créez un projet > Ajoutez une application Web -->
 <!-- 3. Copiez votre firebaseConfig ici -->
 <!-- 4. Dans Firestore Database > Règles, mettez : -->
-<!--    rules_version = '2'; service cloud.firestore { match /databases/{database}/documents { match /{document=**} { allow read, write: if true; } } } -->
 <script type="module">
   import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, writeBatch, onSnapshot, runTransaction, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -11792,6 +11791,218 @@ var qrcode = function() {
     if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) { e.preventDefault(); openAdmin(); }
   });
 })();
+</script>
+<!-- ===== MESSAGERIE INE ===== -->
+<style>
+#mcBtn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9000;background:#0a3d2e;color:#fff;border:2px solid #c8952a;border-radius:30px;padding:12px 20px;font:600 15px inherit;cursor:pointer}
+#mcBox{position:fixed;right:12px;bottom:12px;z-index:9001;width:min(400px,calc(100vw - 24px));height:min(600px,calc(100dvh - 24px));background:#fff;color:#14231d;border:1px solid #0a3d2e;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px #0005;font-size:14px}
+#mcBox[hidden],#mcBtn[hidden],#mcBox [hidden]{display:none}
+#mcBox header{background:#0a3d2e;color:#fff;border-bottom:3px solid #c8952a;padding:10px;display:flex;gap:8px;align-items:center}
+#mcBox select,#mcBox input{flex:1;min-width:0;padding:9px;border-radius:8px;border:1px solid #bbb;background:#fff;color:#14231d;font:inherit;text-transform:none}
+#mcBox button{padding:8px 11px;border-radius:8px;border:1px solid #0a3d2e;background:#fff;color:#0a3d2e;cursor:pointer;font:inherit}
+#mcAdm{display:flex;gap:6px;flex-wrap:wrap;padding:8px}
+#mcList{flex:1;overflow-y:auto;padding:10px;background:#f3f7f5}
+.mcM{background:#fff;border-radius:10px;padding:8px 10px;margin:0 0 8px;max-width:88%;overflow-wrap:anywhere;white-space:pre-wrap}
+.mcM.moi{margin-left:auto;background:#dcefe6}
+.mcM small{display:block;color:#566}
+.mcM button{font-size:12px!important;padding:2px 7px!important;margin:5px 5px 0 0}
+#mcForm{display:flex;gap:6px;padding:8px}
+#mcToast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:9002;background:#0a3d2e;color:#fff;border:2px solid #c8952a;border-radius:12px;padding:10px 14px;max-width:90vw;cursor:pointer;font-size:14px}
+#mcToast[hidden]{display:none}
+#mcInfo{padding:0 10px 6px;color:#8a4b00}
+</style>
+<div id="mcToast" hidden></div>
+<button id="mcBtn" hidden>💬 Messages</button>
+<section id="mcBox" hidden aria-label="Messagerie">
+  <header><select id="mcSalon" aria-label="Salon"></select><button id="mcNotif" title="Activer les notifications">🔔</button><button id="mcClose">Fermer</button></header>
+  <div id="mcAdm" hidden><button id="mcEcole"></button><button id="mcClasse"></button></div>
+  <div id="mcList" aria-live="polite"></div>
+  <div id="mcInfo"></div>
+  <form id="mcForm"><input id="mcTxt" maxlength="500" placeholder="Votre message" aria-label="Votre message"><button>Envoyer</button></form>
+</section>
+<script type="module">
+import { getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, query, orderBy, limitToLast, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const app = getApp(), auth = getAuth(app), db = getFirestore(app);
+const DIR = "institutionevnouvelleesperance@gmail.com";
+const $ = id => document.getElementById(id);
+const sel = $('mcSalon'), list = $('mcList');
+let nonlus = {}, lus = {}, vus = new Set(), pousse = false, moi = null, cfg = {}, bloques = {}, prives = [], msgs = [], subs = [], sub = null, version = 0;
+
+const erreur = e => { console.warn('Messagerie :', e); $('mcInfo').textContent = "Action refusée ou connexion impossible."; };
+const ecoute = (ref, fn) => subs.push(onSnapshot(ref, fn, erreur));
+
+onAuthStateChanged(auth, async user => {
+  const v = ++version;
+  subs.forEach(f => f()); subs = []; sub && sub(); sub = null;
+  moi = null; nonlus = {}; lus = {}; vus = new Set(); pousse = false; cfg = {}; bloques = {}; prives = []; msgs = []; list.textContent = ''; $('mcTxt').value = '';
+  $('mcBtn').hidden = $('mcBox').hidden = true;
+  if (!user) return;
+  if (user.email === DIR) moi = { uid: user.uid, nom: 'Direction', dir: true };
+  else {
+    const s = await getDoc(doc(db, 'eleves', user.uid)).catch(() => null);
+    if (v !== version || !s || !s.exists()) return;
+    const d = s.data();
+    if (['pending', 'rejected'].includes(d.statut)) return;
+    moi = { uid: user.uid, nom: d.prenom + ' ' + d.nom, classe: d.classe || '' };
+  }
+  $('mcBtn').hidden = false;
+  $('mcAdm').hidden = !moi.dir;
+  ecoute(doc(db, 'chat_config', 'global'), s => { cfg = s.data() || {}; etat(); });
+  if (moi.dir) {
+    ecoute(collection(db, 'chat_bloques'), s => { bloques = {}; s.forEach(d => bloques[d.id] = true); afficher(); });
+    ecoute(collection(db, 'chats'), s => { prives = s.docs.map(d => ({ id: d.id, ...d.data() })); salons(); s.docs.forEach(d => veiller(d.id)); });
+  } else ecoute(doc(db, 'chat_bloques', user.uid), s => { bloques[user.uid] = s.exists(); etat(); });
+  try { lus = JSON.parse(localStorage.getItem('mcLus_' + user.uid) || '{}'); } catch (e) {}
+  demarrer(); enregistrer();
+  salons();
+});
+
+function salons() {
+  const avant = sel.value, opts = [['annonces', '📢 Annonces']];
+  if (moi.dir) {
+    document.querySelectorAll('#rClasse option').forEach(o => o.value && opts.push(['classe_' + o.value, o.value]));
+    prives.forEach(p => opts.push([p.id, '✉️ ' + p.nom + ' (' + p.classe + ')']));
+  } else {
+    if (moi.classe) opts.push(['classe_' + moi.classe, 'Ma classe']);
+    opts.push(['prive_' + moi.uid, '✉️ Écrire à la direction']);
+  }
+  sel.replaceChildren(...opts.map(([v, t]) => new Option((nonlus[v] ? '● ' : '') + t, v)));
+  if (opts.some(o => o[0] === avant)) sel.value = avant;
+  if (sel.value !== avant || !sub) ouvrir();
+}
+
+function ouvrir() {
+  sub && sub(); msgs = []; afficher(); $('mcInfo').textContent = '';
+  if ($('mcBox').hidden) { sub = null; return; }
+  sub = onSnapshot(query(collection(db, 'chats', sel.value, 'messages'), orderBy('at'), limitToLast(100)),
+    s => { msgs = s.docs; afficher(); const l = msgs.length && msgs[msgs.length - 1].data().at; if (l) lu(sel.value, l.toMillis()); }, erreur);
+  etat();
+}
+
+function bouton(texte, action) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = texte; b.onclick = action; return b;
+}
+
+function afficher() {
+  list.replaceChildren(...msgs.map(d => {
+    const m = d.data(), el = document.createElement('div'), h = document.createElement('small');
+    el.className = 'mcM' + (m.uid === moi.uid ? ' moi' : '');
+    h.textContent = m.nom + (m.at ? ', ' + m.at.toDate().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '');
+    el.append(h, m.texte);
+    if (moi.dir) {
+      el.append(document.createElement('br'), bouton('Supprimer', () => confirmer(el, () => deleteDoc(d.ref))));
+      if (m.uid !== moi.uid) el.append(bouton(bloques[m.uid] ? 'Débloquer' : 'Bloquer', () => {
+        const r = doc(db, 'chat_bloques', m.uid);
+        (bloques[m.uid] ? deleteDoc(r) : setDoc(r, { nom: m.nom })).catch(erreur);
+      }));
+    }
+    return el;
+  }));
+  if (!msgs.length) list.textContent = 'Aucun message pour le moment.';
+  list.scrollTop = list.scrollHeight;
+}
+
+function confirmer(el, action) { el.append(bouton('Confirmer la suppression', () => action().catch(erreur))); }
+
+function etat() {
+  if (!moi) return;
+  const s = sel.value || '', classe = s.startsWith('classe_') ? s.slice(7) : '';
+  const ouvertClasse = !!(cfg.classes || {})[classe];
+  if (moi.dir) {
+    $('mcEcole').textContent = cfg.ecole ? 'Fermer pour toute l’école' : 'Ouvrir pour l’école';
+    $('mcClasse').hidden = !classe;
+    $('mcClasse').textContent = ouvertClasse ? 'Fermer cette classe' : 'Ouvrir cette classe';
+  }
+  let info = '';
+  if (!moi.dir) {
+    if (s === 'annonces') info = 'Seule la direction publie ici.';
+    else if (bloques[moi.uid]) info = 'La direction a bloqué vos envois.';
+    else if (!cfg.ecole || (classe && !ouvertClasse)) info = 'Ce salon est fermé pour le moment.';
+    else info = 'La direction peut lire tous les messages.';
+    $('mcForm').hidden = s === 'annonces' || !!bloques[moi.uid] || !cfg.ecole || (!!classe && !ouvertClasse);
+  } else $('mcForm').hidden = false;
+  $('mcInfo').textContent = info;
+}
+
+const regler = c => setDoc(doc(db, 'chat_config', 'global'), c, { merge: true }).catch(erreur);
+$('mcEcole').onclick = () => regler({ ecole: !cfg.ecole });
+$('mcClasse').onclick = () => { const c = sel.value.slice(7); regler({ classes: { [c]: !(cfg.classes || {})[c] } }); };
+$('mcBtn').onclick = () => { $('mcBox').hidden = false; $('mcBtn').hidden = true; ouvrir(); };
+$('mcClose').onclick = () => { $('mcBox').hidden = true; $('mcBtn').hidden = false; sub && sub(); sub = null; };
+sel.onchange = ouvrir;
+$('mcForm').onsubmit = async e => {
+  e.preventDefault();
+  const texte = $('mcTxt').value.trim(), salon = sel.value;
+  if (!texte || !moi) return;
+  $('mcTxt').value = '';
+  try {
+    await addDoc(collection(db, 'chats', salon, 'messages'), { uid: moi.uid, nom: moi.nom, texte, at: serverTimestamp() });
+    if (!moi.dir && salon.startsWith('prive_')) await setDoc(doc(db, 'chats', salon), { nom: moi.nom, classe: moi.classe });
+  } catch (err) { $('mcTxt').value = texte; erreur(err); }
+};
+
+// ===== NOTIFICATIONS =====
+// Clé Web Push (console Firebase → Paramètres du projet → Cloud Messaging → Certificats Web Push). Vide = notifications seulement quand l'app est ouverte.
+const VAPID = 'BHg3USQa0KH_H7Q4zdxJLoKhDbVr3KD8jGB8MbINhWUZ3VvjFA4t-s3qkt2YixkZUMp7xoEgEcoIT3IigluFPaI';
+function demarrer() {
+  veiller('annonces');
+  if (moi.dir) document.querySelectorAll('#rClasse option').forEach(o => o.value && veiller('classe_' + o.value));
+  else { moi.classe && veiller('classe_' + moi.classe); veiller('prive_' + moi.uid); }
+}
+function veiller(salon) {
+  if (!moi || vus.has(salon) || (moi.dir && salon === 'annonces')) return;
+  vus.add(salon);
+  let init = true;
+  ecoute(query(collection(db, 'chats', salon, 'messages'), orderBy('at'), limitToLast(1)), s => {
+    const d = s.docs[0], m = d && d.data();
+    if (m && m.at && m.uid !== moi.uid && m.at.toMillis() > (lus[salon] || 0)) {
+      if (!$('mcBox').hidden && sel.value === salon) lu(salon, m.at.toMillis());
+      else { nonlus[salon] = true; salons(); badge(); if (!init) alerte(salon, m); }
+    }
+    init = false;
+  }, erreur);
+}
+function lu(salon, ms) {
+  lus[salon] = Math.max(lus[salon] || 0, ms || 0);
+  try { localStorage.setItem('mcLus_' + moi.uid, JSON.stringify(lus)); } catch (e) {}
+  if (nonlus[salon]) { delete nonlus[salon]; salons(); badge(); }
+}
+function badge() {
+  const n = Object.keys(nonlus).length;
+  $('mcBtn').textContent = n ? '💬 Messages (' + n + ')' : '💬 Messages';
+}
+function alerte(salon, m) {
+  const t = $('mcToast');
+  t.textContent = m.nom + ' : ' + m.texte.slice(0, 80); t.hidden = false;
+  t.onclick = () => { t.hidden = true; $('mcBtn').click(); sel.value = salon; ouvrir(); };
+  clearTimeout(t._t); t._t = setTimeout(() => { t.hidden = true; }, 6000);
+  try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); o.stop(a.currentTime + 0.15); } catch (e) {}
+  if (document.hidden && !pousse && 'Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('Institution Nouvelle Espérance', { body: m.nom + ' : ' + m.texte.slice(0, 100), tag: salon }); } catch (e) {}
+  }
+}
+async function enregistrer() {
+  if (!VAPID || !moi || !('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const u = moi.uid;
+  try {
+    const { getMessaging, getToken } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js");
+    const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+    const token = await getToken(getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
+    if (token && moi && moi.uid === u) {
+      await setDoc(doc(db, 'chat_tokens', u), { token, dir: !!moi.dir, classe: moi.classe || '', at: serverTimestamp() });
+      pousse = true;
+    }
+  } catch (e) { console.warn('Push :', e); }
+}
+$('mcNotif').onclick = async () => {
+  if (!('Notification' in window)) { $('mcInfo').textContent = "Ce navigateur ne gère pas les notifications."; return; }
+  const p = await Notification.requestPermission();
+  $('mcInfo').textContent = p === 'granted' ? 'Notifications activées sur cet appareil.' : 'Notifications refusées : autorisez-les dans les réglages du navigateur.';
+  enregistrer();
+};
 </script>
 </body>
 </html>
