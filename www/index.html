@@ -3518,6 +3518,13 @@ footer{ display:none !important; }
         </div>
         <div class="df-row">
           <div class="df-group">
+            <label>Année du matricule</label>
+            <select id="dpMatAnnee" onchange="updateMatPreview()"><option value="auto">Automatique (année en cours)</option><option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option><option value="2031">2031</option><option value="2032">2032</option><option value="2033">2033</option><option value="2034">2034</option><option value="2035">2035</option><option value="2036">2036</option><option value="2037">2037</option><option value="2038">2038</option><option value="2039">2039</option><option value="2040">2040</option><option value="2041">2041</option><option value="2042">2042</option><option value="2043">2043</option><option value="2044">2044</option><option value="2045">2045</option><option value="2046">2046</option><option value="2047">2047</option><option value="2048">2048</option><option value="2049">2049</option><option value="2050">2050</option></select>
+            <div style="font-size:11px;color:var(--gray-300);margin-top:3px;">Choisissez 2026 à 2050. Quand vous changez d'année, la numérotation repart à 0001.</div>
+          </div>
+        </div>
+        <div class="df-row">
+          <div class="df-group">
             <label>Inclure l'année</label>
             <select id="dpMatYear" onchange="updateMatPreview()">
               <option value="full">Année complète (2026)</option>
@@ -3924,7 +3931,7 @@ function generateMatricule() {
   // Version synchrone de secours (utilisée si Firebase non disponible)
   const cfg  = getMatriculeConfig();
   const inscs = getDB('inscriptions');
-  const y = new Date().getFullYear();
+  const y = cfg.annee;
   const yearPart = cfg.year === 'full' ? String(y) : cfg.year === 'short' ? String(y).slice(-2) : '';
   let maxNum = 0;
   inscs.forEach(i => {
@@ -3957,11 +3964,12 @@ async function generateMatriculeAtomic() {
         if (!i.matricule) return;
         const parts = i.matricule.split(/[-\/\.]/);
         const n = parseInt(parts[parts.length - 1]);
-        if (!isNaN(n) && n > maxExisting) maxExisting = n;
+        if (!isNaN(n) && matDansAnnee(i.matricule, cfg) && n > maxExisting) maxExisting = n;
       });
-      const next = Math.max(current, maxExisting) + 1;
+      const mBase = matBaseFor(cfg);
+      const next = Math.max(current, maxExisting + mBase) + 1;
       tx.set(counterRef, { count: next });
-      return next;
+      return next - mBase;
     });
     return buildMatricule(newNum, cfg);
   } catch(e) {
@@ -6616,7 +6624,7 @@ function deleteLiveDrawer(id) {
 }
 
 // ===== DRAWER PARAMS =====
-function saveDrawerParams() {
+async function saveDrawerParams() {
   const params = getDB('parametres', {});
   params.inscDebut = document.getElementById('dpInscDebut').value;
   params.inscFin = document.getElementById('dpInscFin').value;
@@ -6627,6 +6635,17 @@ function saveDrawerParams() {
   params.matPrefix = prefix;
   params.matSep    = document.getElementById('dpMatSep')?.value ?? '-';
   params.matYear   = document.getElementById('dpMatYear')?.value || 'full';
+  const ancienneAnnee = getMatriculeConfig().annee;
+  params.matAnnee  = document.getElementById('dpMatAnnee')?.value || 'auto';
+  const nouvelleAnnee = params.matAnnee === 'auto' ? new Date().getFullYear() : parseInt(params.matAnnee);
+  if (nouvelleAnnee !== ancienneAnnee) {
+    if (!confirm('Passer à l\u2019année ' + nouvelleAnnee + ' ? Les nouveaux matricules porteront cette année et la numérotation repartira à 0001.')) return;
+    try {
+      const ref = window._dbDoc('_matricule_counter');
+      const cur = await window._runTransaction(window._dbFirestore, async tx => { const s = await tx.get(ref); return s.exists() ? (s.data().count || 0) : 0; });
+      params.matBaseAnnee = nouvelleAnnee; params.matBase = cur;
+    } catch (e) { alert('Impossible de changer l\u2019année pour le moment (connexion requise). Réessayez.'); return; }
+  }
   params.matPad    = document.getElementById('dpMatPad')?.value || '4';
   params.matSuffix = (document.getElementById('dpMatSuffix')?.value || '').trim().toUpperCase();
   const newPwd = document.getElementById('dpNewPwd').value;
@@ -8087,12 +8106,22 @@ function getMatriculeConfig() {
     sep:     (params.matSep     !== undefined ? params.matSep     : '-'),
     year:    (params.matYear    !== undefined ? params.matYear    : 'full'),
     pad:     parseInt(params.matPad || '4'),
-    suffix:  (params.matSuffix  || '').toUpperCase()
+    suffix:  (params.matSuffix  || '').toUpperCase(),
+    annee:   (params.matAnnee && params.matAnnee !== 'auto') ? parseInt(params.matAnnee) : new Date().getFullYear()
   };
 }
 
+function matDansAnnee(mat, cfg) {
+  if (cfg.year === 'none') return true;
+  const yp = cfg.year === 'full' ? String(cfg.annee) : String(cfg.annee).slice(-2);
+  return String(mat).split(/[-\/\.]/).includes(yp);
+}
+function matBaseFor(cfg) {
+  const p = getDB('parametres', {});
+  return (parseInt(p.matBaseAnnee) === cfg.annee) ? (parseInt(p.matBase) || 0) : 0;
+}
 function buildMatricule(num, cfg) {
-  const y = new Date().getFullYear();
+  const y = cfg.annee || new Date().getFullYear();
   const yearPart = cfg.year === 'full' ? String(y) : cfg.year === 'short' ? String(y).slice(-2) : '';
   const numPart  = String(num).padStart(cfg.pad, '0');
   const parts    = [cfg.prefix];
@@ -8109,7 +8138,12 @@ function updateMatPreview() {
   const year   = document.getElementById('dpMatYear')?.value || 'full';
   const pad    = parseInt(document.getElementById('dpMatPad')?.value || '4');
   const suffix = (document.getElementById('dpMatSuffix')?.value || '').toUpperCase();
-  const preview = buildMatricule(1, { prefix, sep, year, pad, suffix });
+  const a = document.getElementById('dpMatAnnee')?.value;
+  const annee = (a && a !== 'auto') ? parseInt(a) : new Date().getFullYear();
+  const oF = document.querySelector('#dpMatYear option[value="full"]'), oS = document.querySelector('#dpMatYear option[value="short"]');
+  if (oF) oF.textContent = 'Année complète (' + annee + ')';
+  if (oS) oS.textContent = 'Année courte (' + String(annee).slice(-2) + ')';
+  const preview = buildMatricule(1, { prefix, sep, year, pad, suffix, annee });
   const el = document.getElementById('matPreview');
   if (el) el.textContent = preview;
 }
@@ -8120,6 +8154,7 @@ function loadMatriculeParams() {
   set('dpMatPrefix', cfg.prefix);
   set('dpMatSep',    cfg.sep);
   set('dpMatYear',   cfg.year);
+  set('dpMatAnnee',  String(getDB('parametres', {}).matAnnee || 'auto'));
   set('dpMatPad',    String(cfg.pad));
   set('dpMatSuffix', cfg.suffix);
   updateMatPreview();
